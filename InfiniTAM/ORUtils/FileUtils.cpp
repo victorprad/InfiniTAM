@@ -3,6 +3,7 @@
 #include "FileUtils.h"
 
 #include <stdio.h>
+#include <limits.h>
 #include <fstream>
 
 #if defined _MSC_VER
@@ -82,6 +83,7 @@ static FormatType png_readheader(FILE *fp, int & width, int & height, PNGReaderD
 
 	width = png_get_image_width(internal.png_ptr, internal.info_ptr);
 	height = png_get_image_height(internal.png_ptr, internal.info_ptr);
+	if (width <= 0 || height <= 0 || (size_t)width * (size_t)height > (size_t)(INT_MAX / 4)) return type;
 	color_type = png_get_color_type(internal.png_ptr, internal.info_ptr);
 	bit_depth = png_get_bit_depth(internal.png_ptr, internal.info_ptr);
 
@@ -148,6 +150,8 @@ static FormatType pnm_readheader(FILE *f, int *xsize, int *ysize, bool *binary)
 	if (!fscanf(f, "%i", &xs)) return FORMAT_UNKNOWN;
 	if (!fscanf(f, "%i", &ys)) return FORMAT_UNKNOWN;
 
+	if (xs <= 0 || ys <= 0 || (size_t)xs * (size_t)ys > (size_t)(INT_MAX / 4)) return FORMAT_UNKNOWN;
+
 	if (!fscanf(f, "%i", &max_i)) return FORMAT_UNKNOWN;
 	if (max_i < 0) return FORMAT_UNKNOWN;
 	else if (max_i <= (1 << 8)) {}
@@ -168,7 +172,7 @@ static bool pnm_readdata_ascii_helper(FILE *f, int xsize, int ysize, int channel
 {
 	for (int y = 0; y < ysize; ++y) for (int x = 0; x < xsize; ++x) for (int c = 0; c < channels; ++c) {
 		int v;
-		if (!fscanf(f, "%i", &v)) return false;
+		if (fscanf(f, "%i", &v) != 1) return false;
 		*data++ = v;
 	}
 	return true;
